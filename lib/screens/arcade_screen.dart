@@ -7,6 +7,13 @@ import '../providers/game_provider.dart';
 import 'memory_game_screen.dart';
 import 'tap_target_screen.dart';
 import 'color_reflex_screen.dart';
+import 'arrow_swipe_screen.dart';
+import 'whack_rush_screen.dart';
+import 'math_blitz_screen.dart';
+import 'simon_echo_screen.dart';
+import 'odd_one_screen.dart';
+import 'number_rush_screen.dart';
+import 'perks_screen.dart';
 import '../theme/app_theme.dart';
 
 Color get _brand => AppTheme.brand;
@@ -68,6 +75,73 @@ class _ArcadeScreenState extends State<ArcadeScreen>
       'length': '15 seconds',
       'screen': ColorReflexScreen(),
     },
+    // ---------------------------------------------------- NEW GAMES
+    {
+      'id': 'arrow_swipe',
+      'title': 'Arrow Swipe',
+      'tag': 'REFLEX',
+      'desc': 'Swipe the way the arrow points. Red arrows reverse!',
+      'icon': Icons.swipe_rounded,
+      'color': Colors.cyan,
+      'reward': 'Earn 15–130 Coins',
+      'length': '20 seconds',
+      'screen': ArrowSwipeScreen(),
+    },
+    {
+      'id': 'whack_rush',
+      'title': 'Whack Rush',
+      'tag': 'SPEED',
+      'desc': 'Smash the golden targets. Never touch the bombs!',
+      'icon': Icons.flash_on_rounded,
+      'color': Colors.amber,
+      'reward': 'Earn 20–140 Coins',
+      'length': '20 seconds',
+      'screen': WhackRushScreen(),
+    },
+    {
+      'id': 'math_blitz',
+      'title': 'Math Blitz',
+      'tag': 'BRAIN',
+      'desc': 'Is the equation true or false? Decide in a flash.',
+      'icon': Icons.calculate_rounded,
+      'color': Colors.green,
+      'reward': 'Earn 15–120 Coins',
+      'length': '20 seconds',
+      'screen': MathBlitzScreen(),
+    },
+    {
+      'id': 'simon_echo',
+      'title': 'Simon Echo',
+      'tag': 'MEMORY',
+      'desc': 'Watch the light pattern and repeat it. It keeps growing.',
+      'icon': Icons.music_note_rounded,
+      'color': Colors.pinkAccent,
+      'reward': 'Earn 20–140 Coins',
+      'length': 'Until you miss',
+      'screen': SimonEchoScreen(),
+    },
+    {
+      'id': 'odd_one',
+      'title': 'Odd One Out',
+      'tag': 'FOCUS',
+      'desc': 'Spot the tile with the different shade. Gets harder!',
+      'icon': Icons.visibility_rounded,
+      'color': Colors.deepPurpleAccent,
+      'reward': 'Earn 15–120 Coins',
+      'length': '20 seconds',
+      'screen': OddOneScreen(),
+    },
+    {
+      'id': 'number_rush',
+      'title': 'Number Rush',
+      'tag': 'RACE',
+      'desc': 'Tap 1 to 16 in order. Beat the clock!',
+      'icon': Icons.looks_one_rounded,
+      'color': Colors.teal,
+      'reward': 'Earn 10–130 Coins',
+      'length': 'Race the clock',
+      'screen': NumberRushScreen(),
+    },
   ];
 
   @override
@@ -82,16 +156,14 @@ class _ArcadeScreenState extends State<ArcadeScreen>
     final game = context.watch<GameProvider>();
     final canPlay = game.canPlayMinigame;
 
-    final int playsLeft = math.max(
-      0,
-      GameProvider.maxMinigamesPerDay - game.dailyMinigamesPlayed,
-    );
+    final int dailyLimit = game.minigameDailyLimit;
+    final int playsLeft = math.max(0, dailyLimit - game.dailyMinigamesPlayed);
 
     // FEATURE #1 & #3: overall daily limit context.
     // "You've played all 5 games today. Resets in Xh Ym."
     final String subtitle = canPlay
         ? 'Play fun mini-games to earn quick coins!'
-        : "You've played all ${GameProvider.maxMinigamesPerDay} games today. "
+        : "You've played all $dailyLimit games today. "
               'Resets in ${_dailyResetCountdown()}.';
 
     return Padding(
@@ -138,10 +210,30 @@ class _ArcadeScreenState extends State<ArcadeScreen>
                         ),
                       ),
                     ),
-                    _PlaysLeftPill(
-                      playsLeft: playsLeft,
-                      total: GameProvider.maxMinigamesPerDay,
+                    GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const PerksScreen()),
+                      ),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: _card,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.amber.withOpacity(0.5),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.emoji_events_rounded,
+                          color: Colors.amber,
+                          size: 20,
+                        ),
+                      ),
                     ),
+                    _PlaysLeftPill(playsLeft: playsLeft, total: dailyLimit),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -410,7 +502,7 @@ class _CardContent extends StatelessWidget {
                             canPlay
                                 ? desc
                                 : "You've played all "
-                                      '${GameProvider.maxMinigamesPerDay} '
+                                      '${context.read<GameProvider>().minigameDailyLimit} '
                                       'games today.',
                             style: TextStyle(
                               fontSize: 13,
@@ -480,7 +572,7 @@ class _PlaysLeftPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ...List.generate(total, (i) {
+          ...List.generate(total > 7 ? 0 : total, (i) {
             final bool filled = i < playsLeft;
             return Container(
               margin: const EdgeInsets.only(right: 3),

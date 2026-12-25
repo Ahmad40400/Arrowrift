@@ -46,6 +46,9 @@ class SaveData {
   // PER-GAME ARCADE RECORDS (game id -> best coins / rounds played)
   final Map<String, int> arcadeBestCoins;
   final Map<String, int> arcadePlays;
+  // ARCADE EXPANSION (extra daily plays perk + trophy room)
+  final int arcadeExtraPlays;
+  final List<String> ownedTrophies;
 
   // MINIGAME DAILY LIMIT
   final int dailyMinigamesPlayed;
@@ -125,6 +128,8 @@ class SaveData {
     this.maxArcadeCoinsEarned = 0,
     this.arcadeBestCoins = const {},
     this.arcadePlays = const {},
+    this.arcadeExtraPlays = 0,
+    this.ownedTrophies = const [],
     this.dailyMinigamesPlayed = 0,
     this.lastMinigameDate = 0,
     this.claimedTaskIds = const [],
@@ -238,6 +243,8 @@ class SaveData {
     'maxArcadeCoinsEarned': maxArcadeCoinsEarned,
     'arcadeBestCoins': arcadeBestCoins,
     'arcadePlays': arcadePlays,
+    'arcadeExtraPlays': arcadeExtraPlays,
+    'ownedTrophies': ownedTrophies,
     'dailyMinigamesPlayed': dailyMinigamesPlayed,
     'lastMinigameDate': lastMinigameDate,
     'claimedTaskIds': claimedTaskIds,
@@ -412,6 +419,10 @@ class SaveData {
             : 0,
         arcadeBestCoins: readIntMap(j['arcadeBestCoins']),
         arcadePlays: readIntMap(j['arcadePlays']),
+        arcadeExtraPlays: j['arcadeExtraPlays'] is num
+            ? (j['arcadeExtraPlays'] as num).toInt()
+            : 0,
+        ownedTrophies: readStrList(j['ownedTrophies']),
         dailyMinigamesPlayed: j['dailyMinigamesPlayed'] is num
             ? (j['dailyMinigamesPlayed'] as num).toInt()
             : 0,

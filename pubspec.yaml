@@ -14,6 +14,7 @@ dependencies:
   confetti: ^0.7.0
   audioplayers: ^6.0.0
   shared_preferences: ^2.5.3 # UPDATED: Purana version buggy tha
+  share_plus: ^10.1.4
 
 dev_dependencies:
   flutter_test:

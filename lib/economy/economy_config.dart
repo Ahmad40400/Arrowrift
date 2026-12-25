@@ -78,6 +78,18 @@ class Eco {
   static const int starterHealth = 1;
   static const int starterAutoSolve = 1;
 
+  // ------------------------------------------------ ARCADE EXPANSION (NEW)
+  // High Stakes: player pays an entry fee BEFORE a new arcade round. If he
+  // reaches the top reward tier of that game he wins the prize, else the fee
+  // is gone. (Normal round coins are always paid on top, as before.)
+  // index 0 = Bronze, 1 = Silver, 2 = Gold
+  static const List<int> stakesFees = [1000, 5000, 25000];
+  static const List<int> stakesPrizes = [2200, 11500, 60000];
+  static const List<String> stakesNames = ['BRONZE', 'SILVER', 'GOLD'];
+
+  // Arcade Perk: +1 daily arcade play per level (base limit stays 5).
+  static const List<int> extraPlayPrices = [5000, 15000, 40000, 90000, 200000];
+
   // ---------------------------------------------------------- LOGIN STREAK
   static const int streakDay1Coins = 150;
   static const int streakDay2Coins = 250;
@@ -108,6 +120,65 @@ class Eco {
       default:
         return 0; // Day 7 = diamonds
     }
+  }
+}
+
+// ============================================================================
+// TROPHY ROOM (NEW) - pure cosmetic collectibles, big coin sink.
+// Change names / prices HERE.
+// ============================================================================
+
+class TrophyDef {
+  final String id;
+  final String name;
+  final String blurb;
+  final int price;
+  final int colorValue; // 0xFFRRGGBB
+  final int iconCode; // Icons.* codePoint is resolved in perks_screen.dart
+  const TrophyDef(
+    this.id,
+    this.name,
+    this.blurb,
+    this.price,
+    this.colorValue,
+    this.iconCode,
+  );
+}
+
+class TrophyConfig {
+  TrophyConfig._();
+
+  // iconCode is an index used by perks_screen.dart (see _trophyIcons there).
+  static const List<TrophyDef> all = [
+    TrophyDef('t01', 'Bronze Cup', 'Every legend starts somewhere.', 5000, 0xFFCD7F32, 0),
+    TrophyDef('t02', 'Silver Cup', 'Shiny and well earned.', 12000, 0xFFB0BEC5, 0),
+    TrophyDef('t03', 'Golden Cup', 'Pure gold, pure skill.', 25000, 0xFFFFC107, 0),
+    TrophyDef('t04', 'Arrow Medal', 'For the sharpest arrow pilot.', 45000, 0xFF42A5F5, 1),
+    TrophyDef('t05', 'Lightning Crest', 'Fast fingers, faster wins.', 80000, 0xFFFFEB3B, 2),
+    TrophyDef('t06', 'Emerald Star', 'A rare green star.', 130000, 0xFF26A69A, 3),
+    TrophyDef('t07', 'Ruby Shield', 'Nothing gets past you.', 200000, 0xFFEF5350, 4),
+    TrophyDef('t08', 'Sapphire Crown', 'Fit for the arrow king.', 300000, 0xFF5C6BC0, 5),
+    TrophyDef('t09', 'Phoenix Flame', 'Rise again, every time.', 450000, 0xFFFF7043, 6),
+    TrophyDef('t10', 'Diamond Throne', 'Only the richest sit here.', 700000, 0xFF4DD0E1, 7),
+    TrophyDef('t11', 'Galaxy Orb', 'A piece of the universe.', 1000000, 0xFFAB47BC, 8),
+    TrophyDef('t12', 'Arrowrift Legend', 'The final trophy. Bragging rights forever.', 1500000, 0xFFFFD54F, 9),
+  ];
+
+  static TrophyDef? byId(String id) {
+    for (final t in all) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Collector title by number of trophies owned.
+  static String rankFor(int owned) {
+    if (owned >= 12) return 'LEGEND';
+    if (owned >= 9) return 'MASTER';
+    if (owned >= 6) return 'EXPERT';
+    if (owned >= 3) return 'COLLECTOR';
+    if (owned >= 1) return 'ROOKIE';
+    return 'NO TROPHIES YET';
   }
 }
 

@@ -100,6 +100,13 @@ class GameProvider extends ChangeNotifier {
   int lastMinigameDate = 0;
   static const int maxMinigamesPerDay = 5;
 
+  // ARCADE EXPANSION (NEW): extra daily plays perk + trophy room.
+  int arcadeExtraPlays = 0;
+  List<String> ownedTrophies = [];
+
+  /// Daily arcade limit = base limit (5) + bought extra plays.
+  int get minigameDailyLimit => maxMinigamesPerDay + arcadeExtraPlays;
+
   List<String> claimedTaskIds = [];
   int lastLuckyDrawDate = 0;
 
@@ -529,6 +536,8 @@ class GameProvider extends ChangeNotifier {
 
       dailyMinigamesPlayed = saved.dailyMinigamesPlayed;
       lastMinigameDate = saved.lastMinigameDate;
+      arcadeExtraPlays = saved.arcadeExtraPlays;
+      ownedTrophies = List<String>.from(saved.ownedTrophies);
       claimedTaskIds = List.from(saved.claimedTaskIds);
       lastLuckyDrawDate = saved.lastLuckyDrawDate;
       dailyLevelsCompleted = saved.dailyLevelsCompleted;
@@ -727,14 +736,65 @@ class GameProvider extends ChangeNotifier {
     }
   }
 
+  // ---------------------------------------------------------------
+  // ARCADE EXPANSION (NEW) - coin sinks
+  // ---------------------------------------------------------------
+  int? get nextExtraPlayPrice => arcadeExtraPlays >= Eco.extraPlayPrices.length
+      ? null
+      : Eco.extraPlayPrices[arcadeExtraPlays];
+
+  bool buyExtraArcadePlay() {
+    final int? price = nextExtraPlayPrice;
+    if (price == null) return false;
+    if (totalPoints < price) return false;
+    totalPoints -= price;
+    arcadeExtraPlays++;
+
+    _addEventProgress('buy_shop', 1);
+    _addEventProgress('spend', price);
+
+    _saveData();
+    notifyListeners();
+    return true;
+  }
+
+  bool hasTrophy(String id) => ownedTrophies.contains(id);
+
+  bool buyTrophy(String id) {
+    final TrophyDef? t = TrophyConfig.byId(id);
+    if (t == null) return false;
+    if (ownedTrophies.contains(id)) return false;
+    if (totalPoints < t.price) return false;
+    totalPoints -= t.price;
+    ownedTrophies.add(id);
+
+    _addEventProgress('buy_shop', 1);
+    _addEventProgress('spend', t.price);
+
+    _saveData();
+    notifyListeners();
+    return true;
+  }
+
+  /// High Stakes entry fee (new arcade games). Returns false if too poor.
+  bool payArcadeEntryFee(int fee) {
+    if (fee <= 0) return true;
+    if (totalPoints < fee) return false;
+    totalPoints -= fee;
+    _addEventProgress('spend', fee);
+    _saveData();
+    notifyListeners();
+    return true;
+  }
+
   bool get canPlayMinigame {
     _checkMinigameReset();
-    return dailyMinigamesPlayed < maxMinigamesPerDay;
+    return dailyMinigamesPlayed < minigameDailyLimit;
   }
 
   void recordMinigamePlayed() {
     _checkMinigameReset();
-    if (dailyMinigamesPlayed < maxMinigamesPerDay) {
+    if (dailyMinigamesPlayed < minigameDailyLimit) {
       dailyMinigamesPlayed++;
       _saveData();
       notifyListeners();
@@ -847,6 +907,8 @@ class GameProvider extends ChangeNotifier {
       arcadePlays: arcadePlays,
       dailyMinigamesPlayed: dailyMinigamesPlayed,
       lastMinigameDate: lastMinigameDate,
+      arcadeExtraPlays: arcadeExtraPlays,
+      ownedTrophies: ownedTrophies,
       claimedTaskIds: claimedTaskIds,
       lastLuckyDrawDate: lastLuckyDrawDate,
       dailyLevelsCompleted: dailyLevelsCompleted,
@@ -924,6 +986,8 @@ class GameProvider extends ChangeNotifier {
     arcadePlays = {};
     dailyMinigamesPlayed = 0;
     lastMinigameDate = 0;
+    arcadeExtraPlays = 0;
+    ownedTrophies = [];
     claimedTaskIds.clear();
     lastLuckyDrawDate = 0;
     dailyLevelsCompleted = 0;
