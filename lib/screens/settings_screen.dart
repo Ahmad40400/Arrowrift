@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/game_provider.dart';
 import '../services/audio_manager.dart';
 import '../theme/app_theme.dart';
+import 'game_guide_screen.dart';
 import 'game_screen.dart';
 import '../services/tutorial_manager.dart';
 
@@ -112,6 +113,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               color: AppTheme.grey(500),
             ),
             onTap: () => _startHowToPlay(context, game),
+          ),
+
+          SizedBox(height: 12),
+          _buildSettingItem(
+            icon: Icons.menu_book_rounded,
+            title: 'Game Guide',
+            subtitle: 'Every feature explained',
+            trailing: Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppTheme.grey(500),
+            ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const GameGuideScreen()),
+            ),
           ),
 
           SizedBox(height: 32),

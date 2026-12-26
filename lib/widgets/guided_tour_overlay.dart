@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:provider/provider.dart';
 
+import '../screens/game_guide_screen.dart';
 import '../models/arrow_model.dart';
 import '../providers/game_provider.dart';
 import '../services/tutorial_manager.dart';
@@ -370,6 +371,7 @@ class _TourLayerState extends State<_TourLayer>
         final List<Widget> layers = <Widget>[
           // 1) dim + spotlight + glowing ring (visual only)
           Positioned.fill(
+            key: const ValueKey('tour_dim'),
             child: IgnorePointer(
               child: CustomPaint(
                 painter: _DimPainter(
@@ -460,6 +462,7 @@ class _TourLayerState extends State<_TourLayer>
         : (_cardAtBottom ? Alignment.bottomCenter : Alignment.topCenter);
 
     return Positioned.fill(
+      key: const ValueKey('tour_card'),
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, safe.top + 16, 20, safe.bottom + 24),
         child: AnimatedAlign(
@@ -471,17 +474,24 @@ class _TourLayerState extends State<_TourLayer>
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                switchInCurve: Curves.easeOut,
+                duration: const Duration(milliseconds: 450),
+                reverseDuration: const Duration(milliseconds: 200),
+                switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeIn,
                 transitionBuilder: (child, anim) => FadeTransition(
-                  opacity: anim,
+                  opacity: CurvedAnimation(
+                    parent: anim,
+                    curve: const Interval(0, 0.6),
+                  ),
                   child: SlideTransition(
                     position: Tween<Offset>(
-                      begin: const Offset(0, 0.08),
+                      begin: const Offset(0, 0.18),
                       end: Offset.zero,
                     ).animate(anim),
-                    child: child,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.9, end: 1).animate(anim),
+                      child: child,
+                    ),
                   ),
                 ),
                 child: _TourCard(
@@ -490,7 +500,34 @@ class _TourLayerState extends State<_TourLayer>
                   waitingForTarget: waiting,
                   isArrowStep: isArrowStep,
                   allowSkip: widget.allowSkip,
-                  onFinish: game.completeTutorial,
+                  onFinish: () {
+                    game.completeTutorial();
+                    // Tour ke baad poori Game Guide kholo
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      game.navigatorKey.currentState?.push(
+                        PageRouteBuilder(
+                          transitionDuration: const Duration(milliseconds: 450),
+                          pageBuilder: (_, __, ___) => const GameGuideScreen(),
+                          transitionsBuilder: (_, anim, __, child) {
+                            final curved = CurvedAnimation(
+                              parent: anim,
+                              curve: Curves.easeOutCubic,
+                            );
+                            return FadeTransition(
+                              opacity: curved,
+                              child: ScaleTransition(
+                                scale: Tween<double>(
+                                  begin: 0.94,
+                                  end: 1,
+                                ).animate(curved),
+                                child: child,
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    });
+                  },
                   onSkip: game.completeTutorial,
                 ),
               ),
@@ -570,9 +607,16 @@ class _TourCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
         decoration: BoxDecoration(
-          color: AppTheme.card,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: brand.withAlpha(70), width: 1.5),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              AppTheme.card,
+              Color.alphaBlend(accent.withOpacity(0.12), AppTheme.card),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: accent.withOpacity(0.45), width: 1.5),
           boxShadow: const [
             BoxShadow(
               color: Color(0x66000000),
@@ -591,8 +635,15 @@ class _TourCard extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: brand,
-                    borderRadius: BorderRadius.circular(14),
+                    gradient: LinearGradient(colors: [brand, accent]),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withOpacity(0.45),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Icon(data.icon, color: Colors.white, size: 26),
                 ),
@@ -634,8 +685,25 @@ class _TourCard extends StatelessWidget {
                 color: ink,
               ),
             ),
-            const SizedBox(height: 12),
-            _stepDots(brand),
+            const SizedBox(height: 14),
+            // Progress bar jo pichle step se aage slide karti hai
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                begin: (data.step - 1) / TutorialManager.totalSteps,
+                end: data.step / TutorialManager.totalSteps,
+              ),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeInOutCubic,
+              builder: (context, v, _) => ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: v,
+                  minHeight: 7,
+                  color: accent,
+                  backgroundColor: AppTheme.line,
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             if (data.isFinal)
               SizedBox(
@@ -652,7 +720,7 @@ class _TourCard extends StatelessWidget {
                   ),
                   onPressed: onFinish,
                   child: const Text(
-                    'Start Playing',
+                    'See Full Guide',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
@@ -702,28 +770,6 @@ class _TourCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _stepDots(Color brand) {
-    return Row(
-      children: List.generate(TutorialManager.totalSteps, (i) {
-        final int stepNo = i + 1;
-        final bool done = stepNo < data.step;
-        final bool current = stepNo == data.step;
-        return Expanded(
-          child: Container(
-            height: 5,
-            margin: EdgeInsets.only(
-              right: i == TutorialManager.totalSteps - 1 ? 0 : 4,
-            ),
-            decoration: BoxDecoration(
-              color: (done || current) ? brand : brand.withAlpha(40),
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-        );
-      }),
     );
   }
 }

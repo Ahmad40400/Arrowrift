@@ -185,7 +185,7 @@ class TutorialManager {
     TutorialStepData(
       step: stepStats,
       title: 'Stats',
-      description: 'Track your progress and achievements here.',
+      description: 'Your records, badges and Social Board live here.',
       icon: Icons.bar_chart_rounded,
       target: TutorialTarget.statsTab,
       holePadding: 4,
@@ -194,7 +194,8 @@ class TutorialManager {
     TutorialStepData(
       step: stepArcade,
       title: 'Arcade',
-      description: 'Play quick mini-games to earn extra coins.',
+      description:
+          'Mini-games for extra coins, plus Perks and trophies. 5 plays a day.',
       icon: Icons.sports_esports_rounded,
       target: TutorialTarget.arcadeTab,
       holePadding: 4,
@@ -203,7 +204,7 @@ class TutorialManager {
     TutorialStepData(
       step: stepShop,
       title: 'Shop',
-      description: 'Get power-ups and themes here.',
+      description: 'Power-ups, themes, custom grids and your daily gift.',
       icon: Icons.shopping_bag_rounded,
       target: TutorialTarget.shopTab,
       holePadding: 4,
@@ -222,7 +223,7 @@ class TutorialManager {
       step: stepFinish,
       title: "You're Ready!",
       description:
-          'Clear every arrow before time runs out. Good luck, Maze Master!',
+          'One last stop: a short guide to everything else in the game.',
       icon: Icons.emoji_events_rounded,
       target: TutorialTarget.none,
       isFinal: true,

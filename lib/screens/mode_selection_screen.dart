@@ -1594,8 +1594,11 @@ class _ModeSelectionScreenState extends State<ModeSelectionScreen> {
       key: TutorialManager.navKeyForIndex(index),
       behavior: HitTestBehavior.opaque,
       onTap: () {
+        final game = context.read<GameProvider>();
         setState(() => _currentIndex = index);
-        context.read<GameProvider>().onTutorialTabSelected(index);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          game.onTutorialTabSelected(index);
+        });
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
