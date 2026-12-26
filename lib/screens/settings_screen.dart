@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/game_provider.dart';
 import '../services/audio_manager.dart';
 import '../theme/app_theme.dart';
+import '../services/notification_service.dart';
 import 'game_guide_screen.dart';
 import 'game_screen.dart';
 import '../services/tutorial_manager.dart';
@@ -83,6 +84,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: audio.isSfxEnabled,
               onChanged: (val) async {
                 await audio.toggleSfx(val);
+                if (mounted) setState(() {});
+              },
+              activeColor: _brand,
+            ),
+          ),
+          SizedBox(height: 12),
+          _buildSettingItem(
+            icon: Icons.notifications_active_rounded,
+            title: 'Notifications',
+            subtitle: 'Streak, events and reward reminders',
+            trailing: Switch(
+              value: NotificationService.enabled,
+              onChanged: (val) async {
+                await NotificationService.setEnabled(val);
                 if (mounted) setState(() {});
               },
               activeColor: _brand,

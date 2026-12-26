@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import 'settings_store.dart';
 
 class AudioManager {
   static final AudioManager _instance = AudioManager._internal();
@@ -20,23 +21,13 @@ class AudioManager {
 
   // App start hote hi settings load karo
   Future<void> initSettings() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      isMusicEnabled = prefs.getBool('music_enabled') ?? true;
-      isSfxEnabled = prefs.getBool('sfx_enabled') ?? true;
-    } catch (e) {
-      debugPrint('AudioManager initSettings Error: $e');
-    }
+    isMusicEnabled = await SettingsStore.read('music_enabled');
+    isSfxEnabled = await SettingsStore.read('sfx_enabled');
   }
 
   Future<void> toggleMusic(bool value) async {
     isMusicEnabled = value;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('music_enabled', value);
-    } catch (e) {
-      debugPrint('AudioManager toggleMusic prefs Error: $e');
-    }
+    await SettingsStore.write('music_enabled', value);
 
     if (value) {
       // Only play if app is in foreground
@@ -54,12 +45,7 @@ class AudioManager {
 
   Future<void> toggleSfx(bool value) async {
     isSfxEnabled = value;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('sfx_enabled', value);
-    } catch (e) {
-      debugPrint('AudioManager toggleSfx prefs Error: $e');
-    }
+    await SettingsStore.write('sfx_enabled', value);
   }
 
   /// Called when app goes to background - pauses music

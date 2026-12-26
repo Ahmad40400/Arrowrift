@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'providers/game_provider.dart';
 import 'screens/home_screen.dart';
 import 'services/audio_manager.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_preview_bar.dart';
 import 'widgets/guided_tour_overlay.dart';
@@ -12,6 +13,7 @@ import 'services/tutorial_route_observer.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AudioManager().initSettings();
+  await NotificationService.loadSettings();
   final game = GameProvider();
   await game.init().timeout(const Duration(seconds: 8), onTimeout: () {});
   runApp(
@@ -20,6 +22,9 @@ Future<void> main() async {
       child: const MyApp(),
     ),
   );
+  // App start hone ke baad, taake splash na ruke
+  NotificationService.game = game;
+  NotificationService.init();
 }
 
 class MyApp extends StatefulWidget {
@@ -48,8 +53,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         state == AppLifecycleState.detached) {
       Provider.of<GameProvider>(context, listen: false).saveDataNow();
       audio.pauseForBackground();
+      NotificationService.reschedule();
     } else if (state == AppLifecycleState.resumed) {
       audio.resumeFromBackground();
+      NotificationService.reschedule();
     }
   }
 
