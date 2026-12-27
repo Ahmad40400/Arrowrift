@@ -79,15 +79,23 @@ class ThemePreviewShell extends StatelessWidget {
                           const SizedBox(width: 6),
                           GestureDetector(
                             onTap: () {
-                              if (game.totalPoints >= t.price) {
-                                game.buyTheme(t.id);
+                              final bool gem = t.diamondPrice > 0;
+                              final int cost = gem ? t.diamondPrice : t.price;
+                              final int have = gem
+                                  ? game.totalDiamonds
+                                  : game.totalPoints;
+                              if (have >= cost) {
+                                gem
+                                    ? game.buyDiamondTheme(t.id)
+                                    : game.buyTheme(t.id);
                               } else {
                                 ScaffoldMessenger.maybeOf(
                                   context,
                                 )?.showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'Not enough coins! You need ${t.price} coins.',
+                                      'Not enough ${gem ? 'diamonds' : 'coins'}! '
+                                      'You need $cost.',
                                     ),
                                     duration: const Duration(seconds: 2),
                                   ),
@@ -113,7 +121,7 @@ class ThemePreviewShell extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${t.price}',
+                                    '${t.diamondPrice > 0 ? t.diamondPrice : t.price}',
                                     style: TextStyle(
                                       color: t.brand,
                                       fontSize: 12,
@@ -122,9 +130,13 @@ class ThemePreviewShell extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(width: 3),
-                                  const Icon(
-                                    Icons.monetization_on_rounded,
-                                    color: Colors.amber,
+                                  Icon(
+                                    t.diamondPrice > 0
+                                        ? Icons.diamond_rounded
+                                        : Icons.monetization_on_rounded,
+                                    color: t.diamondPrice > 0
+                                        ? Colors.cyan
+                                        : Colors.amber,
                                     size: 14,
                                   ),
                                 ],

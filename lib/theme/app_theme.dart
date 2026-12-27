@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'diamond_themes.dart';
+
 import 'package:flutter/material.dart';
 
 import '../economy/economy_config.dart';
@@ -76,6 +78,8 @@ class ArrowTheme {
   // Shop category + optional own price (null = default price of the tier).
   final ThemeTier tier;
   final int? customPrice;
+  // 0 = coins wali theme; warna sirf diamonds se
+  final int diamondPrice;
 
   const ArrowTheme({
     required this.id,
@@ -105,6 +109,7 @@ class ArrowTheme {
     required this.swatch,
     this.tier = ThemeTier.regular,
     this.customPrice,
+    this.diamondPrice = 0,
   });
 
   bool get isClassic => id == 'classic';
@@ -469,7 +474,7 @@ class AppTheme {
   );
 
   /// Display order in the shop (classic first, then regular, then premium).
-  static const List<ArrowTheme> all = [
+  static final List<ArrowTheme> all = [
     classic,
     midnight,
     sakura,
@@ -483,6 +488,7 @@ class AppTheme {
     lava,
     cyber,
     royalGold,
+    ...diamondThemes,
   ];
 
   /// REGULAR category = classic (free) + the 5 original buyable themes.
@@ -610,6 +616,7 @@ class ThemeBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (theme.isClassic) return child;
+    final bool live = theme.diamondPrice > 0;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -625,11 +632,13 @@ class ThemeBackdrop extends StatelessWidget {
           ),
         ),
         Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: ThemeBackdropPainter(theme)),
-            ),
-          ),
+          child: live
+              ? LiveBackdrop(key: ValueKey(theme.id), theme: theme)
+              : IgnorePointer(
+                  child: RepaintBoundary(
+                    child: CustomPaint(painter: ThemeBackdropPainter(theme)),
+                  ),
+                ),
         ),
         child,
       ],

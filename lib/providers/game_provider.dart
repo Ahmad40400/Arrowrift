@@ -360,6 +360,7 @@ class GameProvider extends ChangeNotifier {
   bool buyTheme(String id) {
     if (id == 'classic' || isThemeUnlocked(id)) return false;
     if (!AppTheme.all.any((t) => t.id == id)) return false;
+    if (AppTheme.byId(id).diamondPrice > 0) return false; // sirf diamonds
     final int themeCost = AppTheme.byId(id).price; // regular vs premium price
     if (totalPoints < themeCost) return false;
     totalPoints -= themeCost;
@@ -375,6 +376,20 @@ class GameProvider extends ChangeNotifier {
     _addEventProgress('spend', themeCost);
     _addEventProgress('theme', 1);
 
+    _saveData();
+    notifyListeners();
+    return true;
+  }
+
+  bool buyDiamondTheme(String id) {
+    final t = AppTheme.byId(id);
+    if (t.diamondPrice <= 0 || isThemeUnlocked(t.id)) return false;
+    if (totalDiamonds < t.diamondPrice) return false;
+    totalDiamonds -= t.diamondPrice;
+    unlockedThemes.add(t.id);
+    setActiveTheme(t.id);
+    _addEventProgress('buy_shop', 1);
+    _addEventProgress('theme', 1);
     _saveData();
     notifyListeners();
     return true;

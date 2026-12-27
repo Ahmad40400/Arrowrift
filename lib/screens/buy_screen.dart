@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../theme/diamond_themes.dart';
 import '../economy/economy_config.dart';
 import '../providers/game_provider.dart';
 import '../theme/app_theme.dart';
@@ -478,7 +479,7 @@ class BuyScreen extends StatelessWidget {
     final List<ArrowTheme> list = premium ? AppTheme.premium : AppTheme.regular;
     final int owned = list.where((t) => game.isThemeUnlocked(t.id)).length;
     final int minPrice = list
-        .where((t) => !t.isClassic)
+        .where((t) => !t.isClassic && t.diamondPrice == 0)
         .map((t) => t.price)
         .reduce((a, b) => a < b ? a : b);
     final String trial =
@@ -664,7 +665,21 @@ class BuyScreen extends StatelessWidget {
                     child: SizedBox(
                       width: 84,
                       height: 84,
-                      child: CustomPaint(painter: _ThemeThumbPainter(t)),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CustomPaint(painter: _ThemeThumbPainter(t)),
+                          if (t.diamondPrice > 0)
+                            FittedBox(
+                              fit: BoxFit.cover,
+                              child: SizedBox(
+                                width: 190,
+                                height: 190,
+                                child: LiveBackdrop(theme: t),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   if (t.isPremium)
@@ -843,13 +858,19 @@ class BuyScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          Icons.monetization_on_rounded,
-                          color: Colors.amber,
+                          t.diamondPrice > 0
+                              ? Icons.diamond_rounded
+                              : Icons.monetization_on_rounded,
+                          color: t.diamondPrice > 0
+                              ? Colors.cyanAccent
+                              : Colors.amber,
                           size: 16,
                         ),
                         SizedBox(width: 5),
                         Text(
-                          _fmtCoins(t.price),
+                          _fmtCoins(
+                            t.diamondPrice > 0 ? t.diamondPrice : t.price,
+                          ),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
@@ -867,10 +888,13 @@ class BuyScreen extends StatelessWidget {
   }
 
   void _confirmBuyTheme(BuildContext context, GameProvider game, ArrowTheme t) {
-    if (game.totalPoints < t.price) {
+    final bool gem = t.diamondPrice > 0;
+    final int cost = gem ? t.diamondPrice : t.price;
+    final String unit = gem ? 'diamonds' : 'coins';
+    if ((gem ? game.totalDiamonds : game.totalPoints) < cost) {
       _showErrorPopup(
         context,
-        'Not enough coins! ${t.name} costs ${_fmtCoins(t.price)} coins.',
+        'Not enough $unit! ${t.name} costs ${_fmtCoins(cost)} $unit.',
       );
       return;
     }
@@ -910,13 +934,15 @@ class BuyScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.monetization_on_rounded,
-                      color: Colors.amber,
+                      gem
+                          ? Icons.diamond_rounded
+                          : Icons.monetization_on_rounded,
+                      color: gem ? Colors.cyan : Colors.amber,
                       size: 22,
                     ),
                     SizedBox(width: 6),
                     Text(
-                      _fmtCoins(t.price),
+                      _fmtCoins(cost),
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
@@ -959,7 +985,9 @@ class BuyScreen extends StatelessWidget {
                           ),
                         ),
                         onPressed: () {
-                          final ok = game.buyTheme(t.id);
+                          final ok = gem
+                              ? game.buyDiamondTheme(t.id)
+                              : game.buyTheme(t.id);
                           Navigator.pop(dialogContext);
                           if (ok) {
                             _showSuccessPopup(
@@ -971,7 +999,7 @@ class BuyScreen extends StatelessWidget {
                               message: '${t.name} is now applied to your game.',
                             );
                           } else {
-                            _showErrorPopup(context, 'Not enough coins!');
+                            _showErrorPopup(context, 'Not enough $unit!');
                           }
                         },
                         child: Text(
